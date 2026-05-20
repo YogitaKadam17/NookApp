@@ -18,8 +18,8 @@ import com.nook.app.ui.todo.DoScreen
 import com.nook.app.ui.home.HomeScreen
 import com.nook.app.ui.notes.NoteEditorScreen
 import com.nook.app.ui.notes.NotesScreen
-import com.nook.app.ui.read.ReadScreen
-import com.nook.app.ui.read.ReaderScreen
+import com.nook.app.ui.keeps.KeepEditorScreen
+import com.nook.app.ui.keeps.KeepsScreen
 import com.nook.app.ui.write.WriteEditorScreen
 import com.nook.app.ui.write.WriteScreen
 
@@ -86,20 +86,20 @@ fun NookNavGraph(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
-            composable(Screen.Read.route) {
-                ReadScreen(
-                    onNavigateToReader = { bookId ->
-                        navController.navigate(Screen.Reader.createRoute(bookId))
+            composable(Screen.Keeps.route) {
+                KeepsScreen(
+                    onNavigateToEditor = { keepId ->
+                        navController.navigate(Screen.KeepEditor.createRoute(keepId))
                     }
                 )
             }
             composable(
-                route = Screen.Reader.route,
+                route = Screen.KeepEditor.route,
                 arguments = listOf(
-                    navArgument(Screen.Reader.ARG_BOOK_ID) { type = NavType.LongType }
+                    navArgument(Screen.KeepEditor.ARG_KEEP_ID) { type = NavType.LongType }
                 )
             ) {
-                ReaderScreen(
+                KeepEditorScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

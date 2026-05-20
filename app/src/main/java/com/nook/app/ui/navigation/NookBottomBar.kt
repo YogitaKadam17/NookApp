@@ -4,7 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -31,7 +31,7 @@ private data class BottomNavItem(
 private val bottomNavItems = listOf(
     BottomNavItem(Screen.Home, "home", Icons.Filled.Home),
     BottomNavItem(Screen.Write, "write", Icons.Filled.Edit),
-    BottomNavItem(Screen.Read, "read", Icons.Filled.MenuBook),
+    BottomNavItem(Screen.Keeps, "keeps", Icons.Filled.Bookmark),
     BottomNavItem(Screen.Do, "do", Icons.Filled.CheckCircle),
     BottomNavItem(Screen.Notes, "notes", Icons.Filled.StickyNote2)
 )

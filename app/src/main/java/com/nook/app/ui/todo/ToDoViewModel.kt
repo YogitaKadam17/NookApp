@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.nook.app.domain.model.Task
 import com.nook.app.domain.model.TaskSection
 import com.nook.app.domain.repository.TaskRepository
+import com.nook.app.ui.components.PendingDelete
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.LocalTime
@@ -44,7 +45,8 @@ data class DoUiState(
     val dayStrip: List<DoDayUi> = emptyList(),
     val sections: List<DoTaskSectionUi> = emptyList(),
     val flatTasks: List<DoTaskUi> = emptyList(),
-    val showAddDialog: Boolean = false
+    val showAddDialog: Boolean = false,
+    val pendingDelete: PendingDelete? = null
 )
 
 @HiltViewModel
@@ -54,17 +56,19 @@ class DoViewModel @Inject constructor(
 
     private val selectedDate = MutableStateFlow(LocalDate.now())
     private val showAddDialog = MutableStateFlow(false)
+    private val pendingDelete = MutableStateFlow<PendingDelete?>(null)
 
     val uiState: StateFlow<DoUiState> = combine(
         taskRepository.observeTasks(),
         selectedDate,
-        showAddDialog
-    ) { tasks, date, dialogVisible ->
-        buildUiState(tasks, date, dialogVisible)
+        showAddDialog,
+        pendingDelete
+    ) { tasks, date, dialogVisible, deletePrompt ->
+        buildUiState(tasks, date, dialogVisible, deletePrompt)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = buildUiState(emptyList(), LocalDate.now(), false)
+        initialValue = buildUiState(emptyList(), LocalDate.now(), false, null)
     )
 
     fun selectDate(date: LocalDate) {
@@ -84,6 +88,22 @@ class DoViewModel @Inject constructor(
             val task = taskRepository.getTaskById(taskId) ?: return@launch
             taskRepository.upsert(task.copy(isCompleted = !task.isCompleted))
         }
+    }
+
+    fun requestDelete(id: Long, label: String) {
+        pendingDelete.value = PendingDelete(id = id, label = label)
+    }
+
+    fun confirmDelete() {
+        val target = pendingDelete.value ?: return
+        viewModelScope.launch {
+            taskRepository.delete(target.id)
+            pendingDelete.value = null
+        }
+    }
+
+    fun dismissDelete() {
+        pendingDelete.value = null
     }
 
     fun addTask(
@@ -118,7 +138,8 @@ class DoViewModel @Inject constructor(
     private fun buildUiState(
         tasks: List<Task>,
         date: LocalDate,
-        dialogVisible: Boolean
+        dialogVisible: Boolean,
+        deletePrompt: PendingDelete?
     ): DoUiState {
         val today = LocalDate.now()
         val dateKey = TaskFormatting.dateKey(date)
@@ -135,7 +156,8 @@ class DoViewModel @Inject constructor(
             dayStrip = buildDayStrip(today, date),
             sections = sections,
             flatTasks = flatTasks,
-            showAddDialog = dialogVisible
+            showAddDialog = dialogVisible,
+            pendingDelete = deletePrompt
         )
     }
 

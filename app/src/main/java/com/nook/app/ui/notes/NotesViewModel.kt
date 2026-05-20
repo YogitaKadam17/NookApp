@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nook.app.domain.model.Note
 import com.nook.app.domain.repository.NoteRepository
+import com.nook.app.ui.components.PendingDelete
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.LocalTime
@@ -24,7 +25,8 @@ data class NotesUiState(
     val dateLabel: String = "",
     val searchQuery: String = "",
     val layoutItems: List<NoteLayoutItem> = emptyList(),
-    val isEmpty: Boolean = true
+    val isEmpty: Boolean = true,
+    val pendingDelete: PendingDelete? = null
 )
 
 @HiltViewModel
@@ -34,17 +36,19 @@ class NotesViewModel @Inject constructor(
 
     private val searchQuery = MutableStateFlow("")
     private val clockTick = MutableStateFlow(0L)
+    private val pendingDelete = MutableStateFlow<PendingDelete?>(null)
 
     val uiState: StateFlow<NotesUiState> = combine(
         noteRepository.observeNotes(),
         searchQuery,
-        clockTick
-    ) { notes, query, _ ->
-        buildUiState(notes, query)
+        clockTick,
+        pendingDelete
+    ) { notes, query, _, deletePrompt ->
+        buildUiState(notes, query, deletePrompt)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = buildUiState(emptyList(), "")
+        initialValue = buildUiState(emptyList(), "", null)
     )
 
     init {
@@ -60,7 +64,27 @@ class NotesViewModel @Inject constructor(
         searchQuery.value = query
     }
 
-    private fun buildUiState(notes: List<Note>, query: String): NotesUiState {
+    fun requestDelete(id: Long, label: String) {
+        pendingDelete.value = PendingDelete(id = id, label = label)
+    }
+
+    fun confirmDelete() {
+        val target = pendingDelete.value ?: return
+        viewModelScope.launch {
+            noteRepository.delete(target.id)
+            pendingDelete.value = null
+        }
+    }
+
+    fun dismissDelete() {
+        pendingDelete.value = null
+    }
+
+    private fun buildUiState(
+        notes: List<Note>,
+        query: String,
+        deletePrompt: PendingDelete?
+    ): NotesUiState {
         val now = LocalTime.now()
         val today = LocalDate.now()
 
@@ -75,7 +99,8 @@ class NotesViewModel @Inject constructor(
                 .lowercase(Locale.getDefault()),
             searchQuery = query,
             layoutItems = NoteFormatting.buildLayoutItems(filtered),
-            isEmpty = filtered.isEmpty()
+            isEmpty = filtered.isEmpty(),
+            pendingDelete = deletePrompt
         )
     }
 

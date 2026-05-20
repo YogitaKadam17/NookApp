@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nook.app.R
+import com.nook.app.ui.components.NookDeleteDialog
+import com.nook.app.ui.components.nookLongPressDelete
 import com.nook.app.ui.theme.Cream
 import com.nook.app.ui.theme.Cream2
 import com.nook.app.ui.theme.DmSans
@@ -90,11 +92,18 @@ fun NotesScreen(
             } else {
                 NotesLayout(
                     items = uiState.layoutItems,
-                    onNoteClick = onNavigateToEditor
+                    onNoteClick = onNavigateToEditor,
+                    onNoteDelete = { id, label -> viewModel.requestDelete(id, label) }
                 )
             }
         }
     }
+
+    NookDeleteDialog(
+        pending = uiState.pendingDelete,
+        onConfirm = viewModel::confirmDelete,
+        onDismiss = viewModel::dismissDelete
+    )
 }
 
 @Composable
@@ -239,7 +248,8 @@ private fun NotesEmptyState(hasSearch: Boolean) {
 @Composable
 private fun NotesLayout(
     items: List<NoteLayoutItem>,
-    onNoteClick: (Long) -> Unit
+    onNoteClick: (Long) -> Unit,
+    onNoteDelete: (Long, String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         items.forEach { item ->
@@ -247,7 +257,8 @@ private fun NotesLayout(
                 is NoteLayoutItem.Wide -> {
                     WideNoteCard(
                         note = item.note,
-                        onClick = { onNoteClick(item.note.id) }
+                        onClick = { onNoteClick(item.note.id) },
+                        onDelete = { onNoteDelete(item.note.id, item.note.title) }
                     )
                 }
                 is NoteLayoutItem.GridRow -> {
@@ -258,12 +269,14 @@ private fun NotesLayout(
                         CompactNoteCard(
                             note = item.left,
                             onClick = { onNoteClick(item.left.id) },
+                            onDelete = { onNoteDelete(item.left.id, item.left.title) },
                             modifier = Modifier.weight(1f)
                         )
                         if (item.right != null) {
                             CompactNoteCard(
                                 note = item.right,
                                 onClick = { onNoteClick(item.right.id) },
+                                onDelete = { onNoteDelete(item.right.id, item.right.title) },
                                 modifier = Modifier.weight(1f)
                             )
                         } else {
@@ -279,11 +292,13 @@ private fun NotesLayout(
 @Composable
 private fun WideNoteCard(
     note: NoteCardUi,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDelete: () -> Unit
 ) {
     NoteCardContainer(
         note = note,
         onClick = onClick,
+        onDelete = onDelete,
         titleSize = 14.sp,
         bodySize = 13.sp,
         lineHeight = 22.sp,
@@ -295,11 +310,13 @@ private fun WideNoteCard(
 private fun CompactNoteCard(
     note: NoteCardUi,
     onClick: () -> Unit,
+    onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     NoteCardContainer(
         note = note,
         onClick = onClick,
+        onDelete = onDelete,
         titleSize = 13.sp,
         bodySize = 12.sp,
         lineHeight = 20.sp,
@@ -312,6 +329,7 @@ private fun CompactNoteCard(
 private fun NoteCardContainer(
     note: NoteCardUi,
     onClick: () -> Unit,
+    onDelete: () -> Unit,
     titleSize: androidx.compose.ui.unit.TextUnit,
     bodySize: androidx.compose.ui.unit.TextUnit,
     lineHeight: androidx.compose.ui.unit.TextUnit,
@@ -324,7 +342,7 @@ private fun NoteCardContainer(
             .heightIn(min = minHeight)
             .clip(RoundedCornerShape(18.dp))
             .background(note.colors.background.copy(alpha = 0.94f))
-            .clickable(onClick = onClick)
+            .nookLongPressDelete(onClick = onClick, onDelete = onDelete)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Text(

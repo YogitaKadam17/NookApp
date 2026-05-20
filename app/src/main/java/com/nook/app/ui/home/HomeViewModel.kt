@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nook.app.domain.model.Task
 import com.nook.app.domain.repository.TaskRepository
+import com.nook.app.ui.components.PendingDelete
 import com.nook.app.ui.todo.TaskFormatting
 import com.nook.app.ui.navigation.Screen
 import com.nook.app.ui.theme.Amber
@@ -52,7 +53,8 @@ data class HomeUiState(
     val greeting: String = "",
     val thought: String = "",
     val spaces: List<HomeSpaceUi> = emptyList(),
-    val tasks: List<HomeTaskUi> = emptyList()
+    val tasks: List<HomeTaskUi> = emptyList(),
+    val pendingDelete: PendingDelete? = null
 )
 
 @HiltViewModel
@@ -61,16 +63,18 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val clockTick = MutableStateFlow(0L)
+    private val pendingDelete = MutableStateFlow<PendingDelete?>(null)
 
     val uiState: StateFlow<HomeUiState> = combine(
         taskRepository.observeTasks(),
-        clockTick
-    ) { tasks, _ ->
-        buildUiState(tasks)
+        clockTick,
+        pendingDelete
+    ) { tasks, _, deletePrompt ->
+        buildUiState(tasks, deletePrompt)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = buildUiState(emptyList())
+        initialValue = buildUiState(emptyList(), null)
     )
 
     init {
@@ -89,7 +93,26 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun buildUiState(tasks: List<Task>): HomeUiState {
+    fun requestDelete(id: Long, label: String) {
+        pendingDelete.value = PendingDelete(id = id, label = label)
+    }
+
+    fun confirmDelete() {
+        val target = pendingDelete.value ?: return
+        viewModelScope.launch {
+            taskRepository.delete(target.id)
+            pendingDelete.value = null
+        }
+    }
+
+    fun dismissDelete() {
+        pendingDelete.value = null
+    }
+
+    private fun buildUiState(
+        tasks: List<Task>,
+        deletePrompt: PendingDelete?
+    ): HomeUiState {
         val now = LocalTime.now()
         val today = LocalDate.now()
         val todayKey = TaskFormatting.dateKey(today)
@@ -119,7 +142,8 @@ class HomeViewModel @Inject constructor(
             greeting = "${greetingFor(now)} ✦",
             thought = DailyThoughts.forToday(),
             spaces = defaultSpaces,
-            tasks = todayTasks
+            tasks = todayTasks,
+            pendingDelete = deletePrompt
         )
     }
 
@@ -143,12 +167,12 @@ class HomeViewModel @Inject constructor(
                 destination = Screen.Write
             ),
             HomeSpaceUi(
-                title = "Read",
-                subtitle = "books & library",
-                emoji = "📖",
+                title = "Keeps",
+                subtitle = "links & notes for later",
+                emoji = "🔖",
                 backgroundColor = AmberBg,
                 accentColor = Amber,
-                destination = Screen.Read
+                destination = Screen.Keeps
             ),
             HomeSpaceUi(
                 title = "Do",

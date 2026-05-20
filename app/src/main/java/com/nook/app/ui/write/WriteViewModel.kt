@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.nook.app.domain.model.DiaryEntry
 import com.nook.app.domain.model.DiaryEntryType
 import com.nook.app.domain.repository.DiaryRepository
+import com.nook.app.ui.components.PendingDelete
 import com.nook.app.ui.theme.Gold
 import com.nook.app.ui.theme.GoldBg
 import com.nook.app.ui.theme.Mauve
@@ -53,7 +54,8 @@ data class WriteUiState(
     val nudge: String = "",
     val tabs: List<WriteTypeTabUi> = emptyList(),
     val selectedFilter: DiaryEntryType? = null,
-    val entries: List<WriteEntryUi> = emptyList()
+    val entries: List<WriteEntryUi> = emptyList(),
+    val pendingDelete: PendingDelete? = null
 )
 
 @HiltViewModel
@@ -63,17 +65,19 @@ class WriteViewModel @Inject constructor(
 
     private val selectedFilter = MutableStateFlow<DiaryEntryType?>(null)
     private val clockTick = MutableStateFlow(0L)
+    private val pendingDelete = MutableStateFlow<PendingDelete?>(null)
 
     val uiState: StateFlow<WriteUiState> = combine(
         diaryRepository.observeEntries(),
         selectedFilter,
-        clockTick
-    ) { entries, filter, _ ->
-        buildUiState(entries, filter)
+        clockTick,
+        pendingDelete
+    ) { entries, filter, _, deletePrompt ->
+        buildUiState(entries, filter, deletePrompt)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = buildUiState(emptyList(), null)
+        initialValue = buildUiState(emptyList(), null, null)
     )
 
     init {
@@ -91,9 +95,26 @@ class WriteViewModel @Inject constructor(
         }
     }
 
+    fun requestDelete(id: Long, label: String) {
+        pendingDelete.value = PendingDelete(id = id, label = label)
+    }
+
+    fun confirmDelete() {
+        val target = pendingDelete.value ?: return
+        viewModelScope.launch {
+            diaryRepository.delete(target.id)
+            pendingDelete.value = null
+        }
+    }
+
+    fun dismissDelete() {
+        pendingDelete.value = null
+    }
+
     private fun buildUiState(
         entries: List<DiaryEntry>,
-        filter: DiaryEntryType?
+        filter: DiaryEntryType?,
+        deletePrompt: PendingDelete?
     ): WriteUiState {
         val now = LocalTime.now()
         val today = LocalDate.now()
@@ -112,7 +133,8 @@ class WriteViewModel @Inject constructor(
             nudge = WriteNudges.forToday(),
             tabs = writeTabs,
             selectedFilter = filter,
-            entries = filtered
+            entries = filtered,
+            pendingDelete = deletePrompt
         )
     }
 

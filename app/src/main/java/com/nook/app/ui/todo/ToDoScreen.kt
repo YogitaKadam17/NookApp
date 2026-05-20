@@ -47,7 +47,9 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nook.app.domain.model.TaskSection
+import com.nook.app.ui.components.NookDeleteDialog
 import com.nook.app.ui.components.TaskCheckbox
+import com.nook.app.ui.components.nookLongPressDelete
 import com.nook.app.ui.theme.Cream
 import com.nook.app.ui.theme.Cream2
 import com.nook.app.ui.theme.DmSans
@@ -90,9 +92,16 @@ fun DoScreen(
             DoTaskContent(
                 sections = uiState.sections,
                 flatTasks = uiState.flatTasks,
-                onToggleTask = viewModel::toggleTask
+                onToggleTask = viewModel::toggleTask,
+                onDeleteTask = { id, label -> viewModel.requestDelete(id, label) }
             )
         }
+
+        NookDeleteDialog(
+            pending = uiState.pendingDelete,
+            onConfirm = viewModel::confirmDelete,
+            onDismiss = viewModel::dismissDelete
+        )
 
         if (uiState.showAddDialog) {
             AddTaskDialog(
@@ -232,7 +241,8 @@ private fun DateStrip(
 private fun DoTaskContent(
     sections: List<DoTaskSectionUi>,
     flatTasks: List<DoTaskUi>,
-    onToggleTask: (Long) -> Unit
+    onToggleTask: (Long) -> Unit,
+    onDeleteTask: (Long, String) -> Unit
 ) {
     if (sections.isEmpty() && flatTasks.isEmpty()) {
         Box(
@@ -259,19 +269,28 @@ private fun DoTaskContent(
             DoTaskSection(
                 label = section.label,
                 tasks = section.tasks,
-                onToggleTask = onToggleTask
+                onToggleTask = onToggleTask,
+                onDeleteTask = onDeleteTask
             )
         }
         if (flatTasks.isNotEmpty() && sections.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 flatTasks.forEach { task ->
-                    DoTaskRow(task = task, onToggle = { onToggleTask(task.id) })
+                    DoTaskRow(
+                        task = task,
+                        onToggle = { onToggleTask(task.id) },
+                        onDelete = { onDeleteTask(task.id, task.title) }
+                    )
                 }
             }
         } else if (flatTasks.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 flatTasks.forEach { task ->
-                    DoTaskRow(task = task, onToggle = { onToggleTask(task.id) })
+                    DoTaskRow(
+                        task = task,
+                        onToggle = { onToggleTask(task.id) },
+                        onDelete = { onDeleteTask(task.id, task.title) }
+                    )
                 }
             }
         }
@@ -282,14 +301,16 @@ private fun DoTaskContent(
 private fun DoTaskSection(
     label: String,
     tasks: List<DoTaskUi>,
-    onToggleTask: (Long) -> Unit
+    onToggleTask: (Long) -> Unit,
+    onDeleteTask: (Long, String) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         DoSectionLabel(text = label)
         tasks.forEach { task ->
             DoTaskRow(
                 task = task,
-                onToggle = { onToggleTask(task.id) }
+                onToggle = { onToggleTask(task.id) },
+                onDelete = { onDeleteTask(task.id, task.title) }
             )
         }
     }
@@ -311,14 +332,15 @@ private fun DoSectionLabel(text: String) {
 @Composable
 private fun DoTaskRow(
     task: DoTaskUi,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    onDelete: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(Cream2)
-            .clickable(onClick = onToggle)
+            .nookLongPressDelete(onClick = onToggle, onDelete = onDelete)
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)

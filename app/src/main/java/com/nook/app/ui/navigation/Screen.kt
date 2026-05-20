@@ -16,12 +16,12 @@ sealed class Screen(val route: String) {
         }
     }
 
-    data object Read : Screen("read")
+    data object Keeps : Screen("keeps")
 
-    data object Reader : Screen("reader/{bookId}") {
-        const val ARG_BOOK_ID = "bookId"
+    data object KeepEditor : Screen("keep_editor/{keepId}") {
+        const val ARG_KEEP_ID = "keepId"
 
-        fun createRoute(bookId: Long): String = "reader/$bookId"
+        fun createRoute(keepId: Long): String = "keep_editor/$keepId"
     }
 
     data object Do : Screen("do")
@@ -38,7 +38,7 @@ sealed class Screen(val route: String) {
         val bottomNavRoutes = setOf(
             Home.route,
             Write.route,
-            Read.route,
+            Keeps.route,
             Do.route,
             Notes.route
         )

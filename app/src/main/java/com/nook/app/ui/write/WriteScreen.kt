@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nook.app.domain.model.DiaryEntryType
+import com.nook.app.ui.components.NookDeleteDialog
+import com.nook.app.ui.components.nookLongPressDelete
 import com.nook.app.ui.theme.Cream
 import com.nook.app.ui.theme.Cream2
 import com.nook.app.ui.theme.DmSans
@@ -80,13 +82,20 @@ fun WriteScreen(
         Spacer(modifier = Modifier.height(12.dp))
         RecentEntries(
             entries = uiState.entries,
-            onEntryClick = { entryId -> onNavigateToEditor(entryId, null) }
+            onEntryClick = { entryId -> onNavigateToEditor(entryId, null) },
+            onEntryDelete = { id, label -> viewModel.requestDelete(id, label) }
         )
         Spacer(modifier = Modifier.height(24.dp))
         StartEntryButton(
             onClick = { onNavigateToEditor(0L, uiState.selectedFilter) }
         )
     }
+
+    NookDeleteDialog(
+        pending = uiState.pendingDelete,
+        onConfirm = viewModel::confirmDelete,
+        onDismiss = viewModel::dismissDelete
+    )
 }
 
 @Composable
@@ -241,7 +250,8 @@ private fun WriteSectionLabel(text: String) {
 @Composable
 private fun RecentEntries(
     entries: List<WriteEntryUi>,
-    onEntryClick: (Long) -> Unit
+    onEntryClick: (Long) -> Unit,
+    onEntryDelete: (Long, String) -> Unit
 ) {
     if (entries.isEmpty()) {
         Box(
@@ -267,7 +277,8 @@ private fun RecentEntries(
         entries.forEach { entry ->
             EntryCard(
                 entry = entry,
-                onClick = { onEntryClick(entry.id) }
+                onClick = { onEntryClick(entry.id) },
+                onDelete = { onEntryDelete(entry.id, entry.preview.take(40)) }
             )
         }
     }
@@ -276,14 +287,15 @@ private fun RecentEntries(
 @Composable
 private fun EntryCard(
     entry: WriteEntryUi,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDelete: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(Cream2)
-            .clickable(onClick = onClick)
+            .nookLongPressDelete(onClick = onClick, onDelete = onDelete)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Row(

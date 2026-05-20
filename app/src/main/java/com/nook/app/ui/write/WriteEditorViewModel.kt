@@ -75,6 +75,18 @@ class WriteEditorViewModel @Inject constructor(
         _uiState.update { it.copy(type = type) }
     }
 
+    fun deleteAndFinish(onFinished: () -> Unit) {
+        val entryId = _uiState.value.entryId
+        if (entryId == 0L) {
+            onFinished()
+            return
+        }
+        viewModelScope.launch {
+            diaryRepository.delete(entryId)
+            onFinished()
+        }
+    }
+
     fun saveAndFinish(onFinished: () -> Unit) {
         viewModelScope.launch {
             val state = _uiState.value

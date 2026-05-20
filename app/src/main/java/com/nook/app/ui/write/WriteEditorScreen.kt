@@ -32,6 +32,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,7 +56,10 @@ import com.nook.app.ui.theme.Ink
 import com.nook.app.ui.theme.Ink2
 import com.nook.app.ui.theme.Ink3
 import com.nook.app.ui.theme.Lora
+import com.nook.app.ui.components.NookDeleteDialog
+import com.nook.app.ui.components.PendingDelete
 import com.nook.app.ui.theme.Pink
+import com.nook.app.ui.theme.Terra
 
 @Composable
 fun WriteEditorScreen(
@@ -61,6 +67,7 @@ fun WriteEditorScreen(
     viewModel: WriteEditorViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     BackHandler {
         viewModel.saveAndFinish(onNavigateBack)
@@ -92,8 +99,10 @@ fun WriteEditorScreen(
             ) {
                 EditorTopBar(
                     isSaving = uiState.isSaving,
+                    showDelete = uiState.entryId > 0L,
                     onBack = { viewModel.saveAndFinish(onNavigateBack) },
-                    onSave = { viewModel.saveAndFinish(onNavigateBack) }
+                    onSave = { viewModel.saveAndFinish(onNavigateBack) },
+                    onDelete = { showDeleteConfirm = true }
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
@@ -119,14 +128,29 @@ fun WriteEditorScreen(
                 Spacer(modifier = Modifier.height(12.dp))
             }
         }
+
+        NookDeleteDialog(
+            pending = if (showDeleteConfirm) {
+                PendingDelete(id = uiState.entryId, label = "this entry")
+            } else {
+                null
+            },
+            onConfirm = {
+                showDeleteConfirm = false
+                viewModel.deleteAndFinish(onNavigateBack)
+            },
+            onDismiss = { showDeleteConfirm = false }
+        )
     }
 }
 
 @Composable
 private fun EditorTopBar(
     isSaving: Boolean,
+    showDelete: Boolean,
     onBack: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    onDelete: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -143,31 +167,45 @@ private fun EditorTopBar(
             )
         }
 
-        if (isSaving) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                color = Pink,
-                strokeWidth = 2.dp
-            )
-        } else {
-            TextButton(onClick = onSave) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        tint = Pink,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.size(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (showDelete && !isSaving) {
+                TextButton(onClick = onDelete) {
                     Text(
-                        text = "save",
+                        text = "delete",
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontFamily = DmSans,
-                            fontWeight = FontWeight.Medium,
                             fontSize = 14.sp
                         ),
-                        color = Pink
+                        color = Terra
                     )
+                }
+            }
+            if (isSaving) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    color = Pink,
+                    strokeWidth = 2.dp
+                )
+            } else {
+                TextButton(onClick = onSave) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = Pink,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text(
+                            text = "save",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = DmSans,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 14.sp
+                            ),
+                            color = Pink
+                        )
+                    }
                 }
             }
         }

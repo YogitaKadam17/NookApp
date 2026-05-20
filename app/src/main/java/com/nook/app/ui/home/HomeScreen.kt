@@ -31,7 +31,9 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nook.app.ui.components.NookDeleteDialog
 import com.nook.app.ui.components.TaskCheckbox
+import com.nook.app.ui.components.nookLongPressDelete
 import com.nook.app.ui.navigation.Screen
 import com.nook.app.ui.theme.Amber
 import com.nook.app.ui.theme.AmberBg
@@ -87,9 +89,16 @@ fun HomeScreen(
         Spacer(modifier = Modifier.height(12.dp))
         TodaysTasks(
             tasks = uiState.tasks,
-            onToggleTask = viewModel::toggleTask
+            onToggleTask = viewModel::toggleTask,
+            onDeleteTask = { id, label -> viewModel.requestDelete(id, label) }
         )
     }
+
+    NookDeleteDialog(
+        pending = uiState.pendingDelete,
+        onConfirm = viewModel::confirmDelete,
+        onDismiss = viewModel::dismissDelete
+    )
 }
 
 @Composable
@@ -237,7 +246,8 @@ private fun SpaceTile(
 @Composable
 private fun TodaysTasks(
     tasks: List<HomeTaskUi>,
-    onToggleTask: (Long) -> Unit
+    onToggleTask: (Long) -> Unit,
+    onDeleteTask: (Long, String) -> Unit
 ) {
     if (tasks.isEmpty()) {
         Box(
@@ -260,7 +270,8 @@ private fun TodaysTasks(
         tasks.forEach { task ->
             TaskRow(
                 task = task,
-                onToggle = { onToggleTask(task.id) }
+                onToggle = { onToggleTask(task.id) },
+                onDelete = { onDeleteTask(task.id, task.title) }
             )
         }
     }
@@ -269,14 +280,15 @@ private fun TodaysTasks(
 @Composable
 private fun TaskRow(
     task: HomeTaskUi,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    onDelete: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(Cream2)
-            .clickable(onClick = onToggle)
+            .nookLongPressDelete(onClick = onToggle, onDelete = onDelete)
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)

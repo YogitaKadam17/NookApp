@@ -50,6 +50,18 @@ class NoteEditorViewModel @Inject constructor(
         _uiState.update { it.copy(content = value) }
     }
 
+    fun deleteAndFinish(onFinished: () -> Unit) {
+        val noteId = _uiState.value.noteId
+        if (noteId == 0L) {
+            onFinished()
+            return
+        }
+        viewModelScope.launch {
+            noteRepository.delete(noteId)
+            onFinished()
+        }
+    }
+
     fun saveAndFinish(onFinished: () -> Unit) {
         viewModelScope.launch {
             val state = _uiState.value
