@@ -16,16 +16,20 @@
         android:theme="@style/Theme.Nook"
         tools:targetApi="36">
         <activity
-            android:name=".MainActivity"
+            android:name=".SplashActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.Nook">
+            android:theme="@style/Theme.Nook.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Nook" />
     </application>
 
 </manifest>
